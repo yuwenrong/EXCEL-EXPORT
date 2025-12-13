@@ -4,14 +4,25 @@
 
 ## 功能特性
 
+### 导出功能
 1. **通用导出**：支持导出不同的对象模型
 2. **配置化字段**：可以配置需要导出的字段
 3. **动态查询**：支持条件过滤数据
 4. **多种导出方式**：支持简单字段导出、基于配置的导出和基于模板的导出
 5. **模板管理**：支持创建、更新、删除导出模板
 6. **通用动态导出**：支持任意实体的动态字段导出，无需预先创建模板
-7. **EasyExcel框架**：使用阿里巴巴EasyExcel框架，性能更优
-8. **美观的Excel格式**：自动格式化Excel样式
+7. **模板字段过滤**：支持基于模板的字段过滤导出，灵活性更高
+
+### 导入功能
+8. **基于模板导入**：支持通过不同的业务模板导入数据
+9. **数据校验**：全面的数据校验，包括必填字段、格式校验、业务逻辑校验
+10. **同步/异步导入**：支持同步和异步两种导入方式
+11. **异常处理**：完整的异常记录和错误文件生成
+12. **导入日志**：详细的导入过程记录，支持状态查询和错误下载
+
+### 技术特性
+13. **EasyExcel框架**：使用阿里巴巴EasyExcel框架，性能更优
+14. **美观的Excel格式**：自动格式化Excel样式
 
 ## 技术栈
 
@@ -30,26 +41,39 @@ src/main/java/com/example/excel_export/
 ├── controller/
 │   ├── ExportController.java         # 导出控制器
 │   ├── TemplateExportController.java # 模板导出控制器
-│   └── DynamicExportController.java  # 通用动态导出控制器
+│   ├── DynamicExportController.java  # 通用动态导出控制器
+│   └── DynamicImportController.java  # 通用动态导入控制器
 ├── dto/
-│   └── DynamicExportRequest.java     # 通用导出请求DTO
+│   ├── DynamicExportRequest.java     # 通用导出请求DTO
+│   ├── ImportRequest.java           # 导入请求DTO
+│   └── ImportResult.java           # 导入结果DTO
 ├── entity/
 │   ├── ExportConfig.java             # 导出配置实体
 │   ├── ExportTemplate.java           # 导出模板实体
-│   └── User.java                     # 用户实体示例
+│   ├── ImportTemplate.java           # 导入模板实体
+│   ├── ImportLog.java               # 导入日志实体
+│   └── User.java                   # 用户实体示例
 ├── repository/
 │   ├── ExportConfigRepository.java   # 导出配置仓库
 │   ├── ExportTemplateRepository.java # 导出模板仓库
-│   └── UserRepository.java           # 用户仓库
-└── service/
-    ├── ExcelExportService.java       # Excel导出服务
-    ├── ExportConfigService.java      # 导出配置服务
-    ├── TemplateExportService.java     # 模板导出服务
-    ├── DynamicExportService.java     # 通用动态导出服务
-    ├── UserService.java              # 用户服务
-    ├── ExportDataService.java         # 数据服务接口
+│   ├── ImportTemplateRepository.java # 导入模板仓库
+│   ├── ImportLogRepository.java     # 导入日志仓库
+│   └── UserRepository.java         # 用户仓库
+├── service/
+│   ├── ExcelExportService.java       # Excel导出服务
+│   ├── ExportConfigService.java      # 导出配置服务
+│   ├── TemplateExportService.java     # 模板导出服务
+│   ├── DynamicExportService.java     # 通用动态导出服务
+│   ├── DynamicImportService.java     # 通用动态导入服务
+│   ├── ImportTemplateService.java     # 导入模板服务
+│   ├── UserService.java              # 用户服务
+│   ├── ExportDataService.java         # 数据服务接口
+│   └── impl/
+│       └── UserExportDataServiceImpl.java # 用户数据服务实现
+└── validator/
+    ├── DataValidator.java           # 数据校验器接口
     └── impl/
-        └── UserExportDataServiceImpl.java # 用户数据服务实现
+        └── UserValidator.java      # 用户数据校验器实现
 ```
 
 ## 快速开始
@@ -328,6 +352,79 @@ GET /api/export/dynamic/template-fields/USER_FULL
 ["id", "username", "email", "phone", "age", "address", "department", "salary", "createTime", "updateTime"]
 ```
 
+## 通用动态导入功能
+
+### 核心特性
+
+通用动态导入系统提供了完整的数据导入解决方案：
+
+- 🎯 **模板驱动**：通过配置模板实现不同业务数据导入
+- 🔍 **多层校验**：必填字段、格式校验、业务逻辑、自定义规则
+- ⚡ **性能优化**：支持同步/异步导入，批量处理
+- 📊 **异常处理**：完整的错误记录和错误文件生成
+- 📋 **导入日志**：详细的导入过程记录
+
+### 15. 上传文件导入
+
+```http
+POST /api/import/dynamic/upload
+Content-Type: multipart/form-data
+```
+
+**请求参数：**
+- `file`：Excel文件（必填）
+- `templateCode`：导入模板代码（必填）
+- `importMode`：导入方式，SYNC/ASYNC（可选，默认SYNC）
+- `skipErrors`：是否跳过错误，true/false（可选，默认true）
+- `batchSize`：批量处理大小（可选，默认1000）
+- `createdBy`：创建者（可选）
+
+**示例：**
+```bash
+curl -X POST http://localhost:8080/api/import/dynamic/upload \
+  -F "file=@users.xlsx" \
+  -F "templateCode=USER_BASIC" \
+  -F "importMode=SYNC" \
+  -F "skipErrors=true" \
+  -F "createdBy=admin"
+```
+
+### 16. 查询导入状态
+
+```http
+GET /api/import/dynamic/status/{logId}
+```
+
+### 17. 获取导入日志列表
+
+```http
+GET /api/import/dynamic/logs?templateCode=USER_BASIC&createdBy=admin
+```
+
+### 18. 下载错误文件
+
+```http
+GET /api/import/dynamic/error-file/{fileName}
+```
+
+### 19. 获取导入模板列表
+
+```http
+GET /api/import/dynamic/templates
+```
+
+### 20. 获取导入模板详情
+
+```http
+GET /api/import/dynamic/template/{templateCode}
+```
+
+### 21. 获取导入API使用示例
+
+```http
+GET /api/import/dynamic/examples
+```
+
 ## 使用示例
 
 ### 1. 导出所有用户的基本信息
@@ -467,6 +564,41 @@ curl -X POST http://localhost:8080/api/export/dynamic/export \
     "fileName": "技术部完整信息"
   }' \
   --output full_info.xlsx
+```
+
+### 13. 基于模板同步导入用户基本信息
+
+```bash
+# 同步导入，遇到错误停止
+curl -X POST http://localhost:8080/api/import/dynamic/upload \
+  -F "file=@user_basic.xlsx" \
+  -F "templateCode=USER_BASIC" \
+  -F "importMode=SYNC" \
+  -F "skipErrors=false" \
+  -F "createdBy=admin"
+```
+
+### 14. 基于模板异步导入用户完整信息
+
+```bash
+# 异步导入，跳过错误继续处理
+curl -X POST http://localhost:8080/api/import/dynamic/upload \
+  -F "file=@user_full.xlsx" \
+  -F "templateCode=USER_FULL" \
+  -F "importMode=ASYNC" \
+  -F "skipErrors=true" \
+  -F "batchSize=500" \
+  -F "createdBy=admin"
+```
+
+### 15. 查询导入状态和下载错误文件
+
+```bash
+# 查询导入状态
+curl http://localhost:8080/api/import/dynamic/status/1
+
+# 下载错误文件（如果有）
+curl -O http://localhost:8080/api/import/dynamic/error-file/USER_FULL_errors_1702275600000.csv
 ```
 
 ## 系统架构设计
